@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Encompass — Prove eligibility without proving everything</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --desk:#DBDDD7;
+    --desk-deep:#CDD0C9;
+    --paper:#FCFBF8;
+    --paper-edge:#E4E3DC;
+    --ink:#16181B;
+    --ink-soft:#5C6169;
+    --ink-faint:#8A8F95;
+    --rule:#D2D4CD;
+    --rule-strong:#B9BCB4;
+    --seal:#2C5641;
+    --seal-wash:#EAF0EB;
+    --oxide:#8F4626;
+    --oxide-wash:#F6EBE4;
+    --redact:#16181B;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--desk);
+    color:var(--ink);
+    font-family:'Public Sans',system-ui,sans-serif;
+    font-size:16px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .wrap{max-width:1000px;margin:0 auto;padding:0 28px 96px;}
+
+  /* ---------- masthead ---------- */
+  .masthead{
+    border-bottom:1.5px solid var(--ink);
+    padding:22px 0 12px;
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:20px;
+    flex-wrap:wrap;
+  }
+  .mast-mark{
+    font-family:'Newsreader',serif;
+    font-size:21px;
+    letter-spacing:-0.01em;
+  }
+  .mast-meta{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+
+  .lede{padding:52px 0 0;max-width:760px;}
+  h1{
+    font-family:'Newsreader',serif;
+    font-weight:400;
+    font-size:clamp(32px,5.2vw,54px);
+    line-height:1.1;
+    letter-spacing:-0.015em;
+    margin:0 0 20px;
+  }
+  h1 em{font-style:italic;}
+  .sub{
+    font-size:17px;
+    line-height:1.6;
+    color:var(--ink-soft);
+    max-width:620px;
+    margin:0;
+  }
+
+  /* ---------- applicant record ---------- */
+  .record{
+    margin:40px 0 0;
+    border-top:1px solid var(--rule-strong);
+    border-bottom:1px solid var(--rule-strong);
+    padding:20px 0;
+    display:grid;
+    grid-template-columns:150px 1fr;
+    gap:24px;
+  }
+  .record-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    padding-top:5px;
+  }
+  .record-who{
+    font-family:'Newsreader',serif;
+    font-size:24px;
+    line-height:1.25;
+    margin-bottom:6px;
+  }
+  .record-body{font-size:15px;color:var(--ink-soft);margin:0;max-width:620px;}
+
+  /* ---------- step ledger ---------- */
+  .ledger{
+    display:flex;
+    margin:44px 0 0;
+    border-top:1px solid var(--rule-strong);
+    overflow-x:auto;
+    scrollbar-width:none;
+  }
+  .ledger::-webkit-scrollbar{display:none;}
+  .ledger button{
+    all:unset;
+    cursor:pointer;
+    flex:1 0 auto;
+    min-width:88px;
+    padding:12px 12px 13px 0;
+    border-top:2px solid transparent;
+    margin-top:-1px;
+    transition:border-color .2s ease,color .2s ease;
+    color:var(--ink-faint);
+  }
+  .ledger button:focus-visible{outline:2px solid var(--seal);outline-offset:2px;}
+  .ledger .lnum{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.1em;
+    display:block;
+  }
+  .ledger .lname{
+    font-size:13px;
+    display:block;
+    margin-top:1px;
+    white-space:nowrap;
+  }
+  .ledger button.done{color:var(--ink-soft);border-top-color:var(--rule-strong);}
+  .ledger button.active{color:var(--ink);border-top-color:var(--ink);}
+  .ledger button.active .lname{font-weight:600;}
+
+  /* ---------- stage ---------- */
+  .stage{margin-top:44px;}
+  .step{display:none;}
+  .step.active{display:block;animation:settle .34s ease both;}
+  @keyframes settle{from{opacity:0;transform:translateY(7px);}to{opacity:1;transform:none;}}
+
+  .kicker{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    margin-bottom:14px;
+  }
+  h2{
+    font-family:'Newsreader',serif;
+    font-weight:400;
+    font-size:clamp(25px,3.6vw,36px);
+    line-height:1.2;
+    letter-spacing:-0.012em;
+    margin:0 0 16px;
+    max-width:740px;
+  }
+  .desc{
+    font-size:16.5px;
+    color:var(--ink-soft);
+    max-width:660px;
+    margin:0 0 30px;
+  }
+  .desc em{font-style:italic;color:var(--ink);}
+  .desc code{
+    font-family:'JetBrains Mono',monospace;
+    font-size:.87em;
+    background:var(--desk-deep);
+    padding:1px 5px;
+  }
+
+  /* ---------- paper sheets ---------- */
+  .flow{
+    display:grid;
+    grid-template-columns:1fr 56px 1fr;
+    gap:0;
+    align-items:start;
+  }
+  .flow.single{grid-template-columns:1fr;max-width:560px;}
+
+  .party-label{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:12px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.11em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    padding-bottom:8px;
+    border-bottom:1px solid var(--rule-strong);
+    margin-bottom:14px;
+  }
+  .party-label b{color:var(--ink);font-weight:500;}
+
+  .sheet{
+    background:var(--paper);
+    border:1px solid var(--paper-edge);
+    box-shadow:3px 3px 0 var(--desk-deep);
+    padding:18px 20px;
+    margin-bottom:12px;
+    position:relative;
+  }
+  .sheet.stamped{border-color:var(--rule-strong);}
+  /* sheets carrying a seal reserve a signature band so no value runs under the stamp */
+  .sheet.sealed{padding-bottom:100px;}
+  .sheet-tag{
+    font-family:'JetBrains Mono',monospace;
+    font-size:9.5px;
+    letter-spacing:.13em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    display:block;
+    margin-bottom:12px;
+  }
+  .sheet-tag.verified{color:var(--seal);}
+  .sheet-tag.flagged{color:var(--oxide);}
+
+  .fline{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:16px;
+    padding:7px 0;
+    border-bottom:1px dotted var(--rule);
+  }
+  .fline:last-child{border-bottom:none;padding-bottom:0;}
+  .fk{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    white-space:nowrap;
+  }
+  .fv{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12.5px;
+    text-align:right;
+  }
+  .fv.hash{color:var(--ink-faint);}
+  .fv.true{color:var(--seal);font-weight:500;}
+  .fv.held{color:var(--ink-faint);font-style:italic;font-family:'Public Sans',sans-serif;font-size:12.5px;}
+
+  .redact-bar{
+    display:inline-block;
+    height:12px;
+    background:var(--redact);
+    vertical-align:-1px;
+    border-radius:0;
+  }
+
+  /* letterpress seal */
+  .seal{
+    position:absolute;
+    right:16px;
+    bottom:14px;
+    width:74px;height:74px;
+    border:1.5px solid var(--seal);
+    border-radius:50%;
+    display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+    text-align:center;
+    color:var(--seal);
+    opacity:.85;
+    transform:rotate(-7deg);
+  }
+  .seal::before{
+    content:"";position:absolute;inset:4px;
+    border:.5px solid var(--seal);border-radius:50%;
+  }
+  .seal-top{font-family:'JetBrains Mono',monospace;font-size:7.5px;letter-spacing:.13em;}
+  .seal-mid{font-family:'Newsreader',serif;font-size:13px;line-height:1;margin:3px 0;}
+  .seal-bot{font-family:'JetBrains Mono',monospace;font-size:7px;letter-spacing:.08em;opacity:.75;}
+
+  /* connector */
+  .wire{
+    display:flex;flex-direction:column;
+    align-items:center;justify-content:flex-start;
+    padding-top:46px;
+    color:var(--ink-faint);
+  }
+  .wire-line{width:1px;flex:none;height:0;}
+  .wire svg{width:20px;height:20px;display:block;}
+  .wire.live{color:var(--seal);}
+  .wire.live svg{animation:nudge 1.7s ease-in-out infinite;}
+  @keyframes nudge{0%,100%{transform:translateX(-2px);}50%{transform:translateX(3px);}}
+
+  .note{
+    background:transparent;
+    border-left:2px solid var(--rule-strong);
+    padding:2px 0 2px 14px;
+    font-size:14px;
+    line-height:1.55;
+    color:var(--ink-soft);
+    margin-bottom:12px;
+  }
+  .note b{color:var(--ink);font-weight:600;}
+
+  /* flagged over-ask */
+  .flag{
+    border-left:2px solid var(--oxide);
+    background:var(--oxide-wash);
+    padding:11px 14px;
+    font-size:14px;
+    line-height:1.5;
+    color:var(--ink);
+    cursor:pointer;
+    display:flex;
+    justify-content:space-between;
+    gap:14px;
+    align-items:flex-start;
+  }
+  .flag b{color:var(--oxide);}
+  .expand-hint{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    letter-spacing:.09em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    white-space:nowrap;
+    padding-top:2px;
+  }
+  .flag-detail{
+    display:none;
+    border-left:2px solid var(--rule-strong);
+    padding:11px 14px;
+    font-size:13.5px;
+    line-height:1.6;
+    color:var(--ink-soft);
+    margin-top:8px;
+  }
+  .flag-detail.open{display:block;}
+
+  /* ---------- toggles ---------- */
+  .field-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:20px;
+    padding:15px 0;
+    border-bottom:1px solid var(--rule);
+  }
+  .fname{font-family:'JetBrains Mono',monospace;font-size:14px;}
+  .fsub{font-size:12.5px;color:var(--ink-faint);margin-top:3px;}
+  .fsub.warn{color:var(--oxide);}
+
+  .switch{
+    all:unset;
+    cursor:pointer;
+    width:46px;height:25px;
+    border:1px solid var(--rule-strong);
+    background:var(--desk-deep);
+    position:relative;
+    flex:none;
+    transition:background .18s ease,border-color .18s ease;
+  }
+  .switch:focus-visible{outline:2px solid var(--seal);outline-offset:2px;}
+  .knob{
+    position:absolute;top:2px;left:2px;
+    width:19px;height:19px;
+    background:var(--paper);
+    border:1px solid var(--rule-strong);
+    transition:transform .18s ease;
+  }
+  .switch.on{background:var(--seal);border-color:var(--seal);}
+  .switch.on .knob{transform:translateX(21px);border-color:var(--seal);}
+  .switch.on.warn{background:var(--oxide);border-color:var(--oxide);}
+
+  .warnbox{
+    display:none;
+    border-left:2px solid var(--oxide);
+    padding:10px 14px;
+    font-size:13.5px;
+    line-height:1.55;
+    color:var(--ink-soft);
+    margin-top:12px;
+  }
+  .warnbox.show{display:block;}
+
+  .summary{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    letter-spacing:.05em;
+    color:var(--ink-soft);
+    padding:16px 0 0;
+  }
+
+  /* reach meter */
+  .reach{
+    border-top:1px solid var(--rule-strong);
+    margin-top:20px;
+    padding-top:18px;
+  }
+  .reach-top{display:flex;align-items:baseline;gap:7px;}
+  .reach-number{
+    font-family:'Newsreader',serif;
+    font-size:42px;line-height:1;
+    color:var(--seal);
+    transition:color .25s ease;
+  }
+  .reach-number.mid,.reach-number.low{color:var(--oxide);}
+  .reach-of{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--ink-faint);}
+  .reach-label{font-size:13.5px;color:var(--ink-soft);margin-top:7px;max-width:460px;line-height:1.55;}
+  .reach-track{height:3px;background:var(--desk-deep);margin-top:14px;}
+  .reach-fill{height:100%;background:var(--seal);width:90%;transition:width .3s ease,background .3s ease;}
+  .reach-fill.mid,.reach-fill.low{background:var(--oxide);}
+
+  /* ---------- checks ---------- */
+  .checks{max-width:640px;}
+  .check{
+    display:flex;gap:16px;align-items:flex-start;
+    padding:16px 0;
+    border-bottom:1px solid var(--rule);
+    opacity:.32;
+    transition:opacity .3s ease;
+  }
+  .check.on,.check.fail{opacity:1;}
+  .check-mark{
+    width:22px;height:22px;flex:none;
+    border:1px solid var(--rule-strong);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--ink-faint);
+    margin-top:1px;
+  }
+  .check-mark svg{width:12px;height:12px;}
+  .check.on .check-mark{border-color:var(--seal);color:var(--seal);}
+  .check.fail .check-mark{border-color:var(--oxide);color:var(--oxide);}
+  .ct{font-size:16px;}
+  .cd{font-size:14px;color:var(--ink-soft);margin-top:2px;}
+
+  /* ---------- result ---------- */
+  .result{
+    display:flex;gap:20px;align-items:center;
+    border-top:1.5px solid var(--seal);
+    border-bottom:1.5px solid var(--seal);
+    padding:22px 0;
+    margin-bottom:26px;
+  }
+  .result.rejected{border-color:var(--oxide);}
+  .result-seal{
+    width:52px;height:52px;flex:none;
+    border:1.5px solid var(--seal);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    color:var(--seal);
+  }
+  .result-seal svg{width:22px;height:22px;}
+  .result.rejected .result-seal{border-color:var(--oxide);color:var(--oxide);}
+  .result-title{font-family:'JetBrains Mono',monospace;font-size:14.5px;line-height:1.45;}
+  .result-sub{font-size:13.5px;color:var(--ink-soft);margin-top:4px;}
+
+  .never{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
+    gap:0 28px;
+    max-width:720px;
+  }
+  .never div{
+    font-size:14px;
+    color:var(--ink-soft);
+    padding:9px 0;
+    border-bottom:1px dotted var(--rule);
+    display:flex;align-items:baseline;gap:9px;
+  }
+  .never div::before{
+    content:"";
+    width:14px;height:7px;
+    background:var(--redact);
+    flex:none;
+  }
+
+  /* ---------- nfc ---------- */
+  .nfc{
+    border:1px solid var(--rule-strong);
+    padding:26px 20px;
+    text-align:center;
+    margin-top:14px;
+    background:var(--paper);
+  }
+  .nfc-card{
+    width:64px;height:44px;
+    border:1.5px solid var(--ink-faint);
+    margin:0 auto 16px;
+    position:relative;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .nfc-card::after{
+    content:"";width:16px;height:12px;
+    border:1px solid var(--ink-faint);
+  }
+  .nfc-wave{
+    position:absolute;
+    border:1px solid var(--seal);
+    border-radius:50%;
+    opacity:0;
+    width:44px;height:44px;
+  }
+  .nfc.scanning .nfc-wave{animation:ping 1.5s ease-out infinite;}
+  .nfc.scanning .nfc-wave:nth-child(2){animation-delay:.5s;}
+  .nfc.scanning .nfc-wave:nth-child(3){animation-delay:1s;}
+  @keyframes ping{0%{opacity:.7;transform:scale(.6);}100%{opacity:0;transform:scale(2.1);}}
+  .nfc.done .nfc-card{border-color:var(--seal);}
+  .nfc-status{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;color:var(--ink-soft);
+    margin-bottom:16px;letter-spacing:.05em;
+  }
+  .proof{position:relative;}
+  .proof-veil{
+    position:absolute;inset:0;
+    background:var(--desk);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;color:var(--ink-faint);
+    letter-spacing:.05em;
+    z-index:2;
+  }
+
+  /* ---------- controls ---------- */
+  .controls{
+    display:flex;gap:10px;flex-wrap:wrap;
+    margin-top:34px;
+    padding-top:22px;
+    border-top:1px solid var(--rule-strong);
+  }
+  .btn{
+    all:unset;
+    cursor:pointer;
+    font-size:14.5px;
+    padding:10px 18px;
+    border:1px solid var(--ink);
+    transition:background .16s ease,color .16s ease;
+  }
+  .btn:focus-visible{outline:2px solid var(--seal);outline-offset:2px;}
+  .btn.primary{background:var(--ink);color:var(--paper);}
+  .btn.primary:hover{background:var(--seal);border-color:var(--seal);}
+  .btn.ghost{border-color:var(--rule-strong);color:var(--ink-soft);}
+  .btn.ghost:hover{border-color:var(--ink);color:var(--ink);}
+  .btn.warn{border-color:var(--oxide);color:var(--oxide);}
+  .btn.warn:hover{background:var(--oxide);color:var(--paper);}
+  .btn:disabled{opacity:.45;cursor:default;}
+
+  .colophon{
+    margin-top:80px;
+    padding-top:22px;
+    border-top:1px solid var(--rule-strong);
+    font-size:13px;
+    line-height:1.65;
+    color:var(--ink-faint);
+    max-width:720px;
+  }
+  .colophon b{color:var(--ink-soft);font-weight:600;}
+
+  /* ---------- inspector ---------- */
+  .mast-link{
+    all:unset;
+    cursor:pointer;
+    font:inherit;
+    letter-spacing:inherit;
+    text-transform:inherit;
+    color:var(--ink-soft);
+    border-bottom:1px solid var(--rule-strong);
+  }
+  .mast-link:hover{color:var(--ink);border-color:var(--ink);}
+  .mast-link:focus-visible{outline:2px solid var(--seal);outline-offset:2px;}
+
+  .insp{margin-top:38px;}
+  .insp-head{
+    cursor:pointer;
+    margin-bottom:0;
+    padding:11px 14px;
+    border:1px solid var(--rule-strong);
+    background:var(--paper);
+    transition:border-color .16s ease;
+  }
+  .insp-head:hover{border-color:var(--ink);}
+  .insp-head b{color:var(--ink);}
+  .insp-head:focus-visible{outline:2px solid var(--seal);outline-offset:2px;}
+  .insp-tabs{display:flex;align-items:baseline;gap:14px;}
+  .insp-tab{
+    all:unset;
+    cursor:pointer;
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    letter-spacing:.09em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    border-bottom:1px solid transparent;
+  }
+  .insp-tab:hover{color:var(--ink);}
+  .insp-tab.on{color:var(--ink);border-bottom-color:var(--ink);}
+  .insp-tab:focus-visible{outline:2px solid var(--seal);outline-offset:2px;}
+  .insp-live{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    letter-spacing:.09em;
+    text-transform:uppercase;
+    color:var(--seal);
+    visibility:hidden;
+  }
+  .insp-live.on{visibility:visible;}
+
+  /* streaming transcript */
+  .insp-log{
+    max-height:420px;
+    overflow-y:auto;
+    border:1px solid var(--rule);
+    background:var(--paper);
+    padding:4px 14px;
+  }
+  .logphase{
+    font-family:'JetBrains Mono',monospace;
+    font-size:9.5px;
+    letter-spacing:.13em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    padding:13px 0 5px;
+  }
+  .logline{
+    display:flex;
+    gap:14px;
+    align-items:baseline;
+    padding:6px 0;
+    border-bottom:1px dotted var(--rule);
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    line-height:1.5;
+  }
+  .logline:last-child{border-bottom:none;}
+  .logt{color:var(--ink-faint);white-space:nowrap;min-width:58px;}
+  .logv{color:var(--ink-soft);word-break:break-all;}
+  .logv b{color:var(--ink);font-weight:500;}
+  .logv .ok{color:var(--seal);}
+  .logv .no{color:var(--oxide);}
+
+  .insp-body{display:none;margin-top:14px;}
+  .insp-body.open{display:block;}
+  .insp .sheet{box-shadow:none;}
+  .insp .fline{align-items:flex-start;}
+  .insp .fv{text-align:left;max-width:64%;word-break:break-all;}
+  .blob{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    line-height:1.55;
+    color:var(--ink-soft);
+    word-break:break-all;
+    white-space:pre-wrap;
+    margin:12px 0 0;
+  }
+  .blob b{color:var(--ink);font-weight:500;}
+  .blob .ok{color:var(--seal);}
+  .blob .no{color:var(--oxide);}
+  .revrow{max-width:640px;margin-top:20px;}
+  .revrow .note{margin-bottom:10px;}
+
+  @media (max-width:760px){
+    .wrap{padding:0 20px 72px;}
+    .insp .fv{max-width:100%;}
+    .record{grid-template-columns:1fr;gap:10px;}
+    .flow{grid-template-columns:1fr;}
+    .wire{padding:6px 0 14px;align-items:flex-start;}
+    .wire svg{transform:rotate(90deg);}
+    .ledger button{min-width:78px;}
+    .seal{width:62px;height:62px;right:12px;bottom:12px;}
+    .sheet.sealed{padding-bottom:86px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div class="mast-mark">Encompass</div>
+    <div class="mast-meta">AI Passport · Identity track · Build lane ·
+      <button class="mast-link" onclick="openInspector()">Crypto inspector</button>
+    </div>
+  </div>
+
+  <div class="lede">
+    <h1>Prove you qualify,<br><em>without proving everything.</em></h1>
+    <p class="sub">One scholarship credential, followed from a school counsellor's desk into a student's AI Passport and out to a provider — who learns exactly one thing, and nothing underneath it.</p>
+  </div>
+
+  <div class="record">
+    <div class="record-label">Applicant</div>
+    <div>
+      <div class="record-who">Maria, 17 — senior at Lincoln High</div>
+      <p class="record-body">Applying to the Elmwood County Rotary Scholarship, which requires household income under a set threshold and first-generation college status. She would rather not send her family's tax return to thirty volunteer inboxes.</p>
+    </div>
+  </div>
+
+  <nav class="ledger" id="ledger" aria-label="Walkthrough steps"></nav>
+
+  <div class="stage">
+
+    <!-- 0 -->
+    <section class="step active" data-step="0">
+      <div class="kicker">00 — Today, without Encompass</div>
+      <h2>Thirty scholarships. Thirty copies of her family's finances.</h2>
+      <p class="desc">Every provider asks for the proof underneath the yes-or-no question: tax returns, FAFSA summaries, a signed letter. Maria either finds every document again for every application, or — like many students in mixed-status or foster households — quietly stops applying.</p>
+      <div class="flow">
+        <div>
+          <div class="party-label"><b>Maria</b><span>Applicant</span></div>
+          <div class="sheet">
+            <div class="fline"><span class="fk">tax_return.pdf</span><span class="fv hash">4 pages</span></div>
+            <div class="fline"><span class="fk">fafsa_summary.pdf</span><span class="fv hash">2 pages</span></div>
+            <div class="fline"><span class="fk">counsellor_letter.pdf</span><span class="fv hash">1 page</span></div>
+          </div>
+          <div class="note">Copied and re-sent to each provider individually.</div>
+        </div>
+        <div class="wire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 12h15m0 0-5-5m5 5-5 5"/></svg></div>
+        <div>
+          <div class="party-label"><b>30 providers</b><span>Volunteer-run</span></div>
+          <div class="note">Each one now holds a full income document, with no retention policy and no security review — liability nobody asked for.</div>
+        </div>
+      </div>
+      <div class="controls"><button class="btn primary" id="startBtn" disabled onclick="go(1)">See the alternative</button></div>
+    </section>
+
+    <!-- 1 -->
+    <section class="step" data-step="1">
+      <div class="kicker">01 — Issuance</div>
+      <h2>The counsellor signs a fact once — not a document.</h2>
+      <p class="desc">Ms. Alvarez doesn't send a number. She signs <em>which band</em> Maria's income falls in, and that she's first-generation, as salted hashes under the district's key. The plaintext never leaves the district's system.</p>
+      <div class="flow">
+        <div>
+          <div class="party-label"><b>Lincoln HS · Counsellor</b><span>did:web</span></div>
+          <div class="sheet stamped sealed">
+            <span class="sheet-tag verified">Credential · SD-JWT VC</span>
+            <!-- filled by renderStep1() with the digests actually computed at issuance -->
+            <div class="fline"><span class="fk">income_band</span><span class="fv hash" id="d1-income_band">sha256:…</span></div>
+            <div class="fline"><span class="fk">first_gen</span><span class="fv hash" id="d1-first_gen">sha256:…</span></div>
+            <div class="fline"><span class="fk">county</span><span class="fv hash" id="d1-county">sha256:…</span></div>
+            <div class="fline"><span class="fk">expires</span><span class="fv">2027-06-30</span></div>
+            <div class="seal">
+              <span class="seal-top">SIGNED</span>
+              <span class="seal-mid">district</span>
+              <span class="seal-bot">did:web</span>
+            </div>
+          </div>
+        </div>
+        <div class="wire live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 12h15m0 0-5-5m5 5-5 5"/></svg></div>
+        <div>
+          <div class="party-label"><b>Maria</b><span>AI Passport</span></div>
+          <div class="note">Plaintext values and salts land only on Maria's device. The district keeps a hash, an issuer ID, and an expiry — nothing that identifies her.</div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn ghost" onclick="go(0)">Back</button>
+        <button class="btn primary" onclick="go(2)">Continue</button>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section class="step" data-step="2">
+      <div class="kicker">02 — Held</div>
+      <h2>Two verified claims now live in her Passport, marked apart from anything she typed.</h2>
+      <p class="desc">A claim her counsellor certified never quietly blends in with one she asserted herself. That line is the difference between an assistant that knows her writing style and one that can act where money changes hands.</p>
+      <div class="flow single">
+        <div class="party-label"><b>Maria's AI Passport</b><span>Local · encrypted</span></div>
+        <div class="sheet">
+          <span class="sheet-tag verified">Verified — signed by Lincoln HS</span>
+          <div class="fline"><span class="fk">income_band</span><span class="fv held">held</span></div>
+          <div class="fline"><span class="fk">first_gen</span><span class="fv held">held</span></div>
+        </div>
+        <div class="sheet">
+          <span class="sheet-tag">Self-asserted — Maria told me</span>
+          <div class="fline"><span class="fk">essay_topic</span><span class="fv held">held</span></div>
+          <div class="fline"><span class="fk">intended_major</span><span class="fv held">held</span></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn ghost" onclick="go(1)">Back</button>
+        <button class="btn primary" onclick="go(3)">A provider comes asking</button>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="step" data-step="3">
+      <div class="kicker">03 — Request</div>
+      <h2>Elmwood Rotary asks — and has to say why.</h2>
+      <p class="desc">Every request carries a declared purpose. The Passport checks the fields asked against what that purpose actually requires. Here, one field doesn't hold up.</p>
+      <div class="flow">
+        <div>
+          <div class="party-label"><b>Elmwood Rotary</b><span>Verifier</span></div>
+          <div class="note"><b>Declared purpose:</b> confirm income-band and first-generation eligibility for the 2026 scholarship cycle.</div>
+          <div class="sheet">
+            <span class="sheet-tag">Fields requested</span>
+            <div class="fline"><span class="fk">income_band ≤ 3</span><span class="fv">requested</span></div>
+            <div class="fline"><span class="fk">first_gen</span><span class="fv">requested</span></div>
+            <div class="fline"><span class="fk">full_name</span><span class="fv" style="color:var(--oxide);">requested</span></div>
+          </div>
+          <div class="flag" onclick="toggleFlag(this)" tabindex="0" onkeypress="if(event.key==='Enter')toggleFlag(this)">
+            <span><b>Over-ask flagged.</b> full_name isn't required by the declared purpose. Logged whether or not Maria accepts.</span>
+            <span class="expand-hint">detail</span>
+          </div>
+          <div class="flag-detail" id="flagDetail">The declared purpose is confirming income-band and first-generation eligibility. Nothing about a name is needed to answer either predicate — a boolean is enough. Elmwood's request for full_name is logged as an over-ask regardless of what Maria decides next, so the pattern stays visible even if she says yes.</div>
+        </div>
+        <div class="wire live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 12h15m0 0-5-5m5 5-5 5"/></svg></div>
+        <div>
+          <div class="party-label"><b>Maria</b><span>AI Passport</span></div>
+          <div class="note">Request received. Building a disclosure preview before anything is shared.</div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn ghost" onclick="go(2)">Back</button>
+        <button class="btn primary" onclick="go(4)">Open the preview</button>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="step" data-step="4">
+      <div class="kicker">04 — Disclosure preview</div>
+      <h2>Maria sees exactly what leaves, before it leaves.</h2>
+      <p class="desc">Toggle each requested field yourself. The two eligibility predicates are what Elmwood's purpose actually needs — try switching on <code>full_name</code> and see what happens.</p>
+      <div class="flow single">
+        <div class="party-label"><b>Requested fields</b><span>tap to toggle</span></div>
+
+        <div class="field-row">
+          <div><div class="fname">income_band ≤ 3</div><div class="fsub">required for declared purpose</div></div>
+          <button class="switch on" id="sw-income" onclick="toggleField('income')" aria-label="Share income band"><span class="knob"></span></button>
+        </div>
+        <div class="field-row">
+          <div><div class="fname">first_gen</div><div class="fsub">required for declared purpose</div></div>
+          <button class="switch on" id="sw-firstgen" onclick="toggleField('firstgen')" aria-label="Share first generation status"><span class="knob"></span></button>
+        </div>
+        <div class="field-row">
+          <div><div class="fname">full_name</div><div class="fsub warn">flagged over-ask — not required</div></div>
+          <button class="switch warn" id="sw-name" onclick="toggleField('name')" aria-label="Share full name"><span class="knob"></span></button>
+        </div>
+        <div class="warnbox" id="nameWarn">Sharing this isn't recommended — it isn't required to prove either predicate, and once shared it can't be un-shared. Encompass logs the over-ask either way.</div>
+
+        <div class="summary" id="discSummary">Sharing 2 of 3 requested fields · everything else stays hidden</div>
+
+        <div class="reach">
+          <div class="reach-top">
+            <span class="reach-number" id="reachNumber">27</span>
+            <span class="reach-of">/ 30</span>
+          </div>
+          <div class="reach-label" id="reachLabel">county scholarships Maria could clear the eligibility bar for with this disclosure.</div>
+          <div class="reach-track"><div class="reach-fill" id="reachFill"></div></div>
+        </div>
+
+        <div class="party-label" style="margin-top:26px;"><b>Always stays hidden</b><span></span></div>
+        <div class="never">
+          <div>exact income figure — never computed</div>
+          <div>tax return, county, essay_topic — not requested</div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn ghost" onclick="go(3)">Back</button>
+        <button class="btn warn" onclick="declineAll()">Decline all</button>
+        <button class="btn primary" onclick="go(5)">Approve selective disclosure</button>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section class="step" data-step="5">
+      <div class="kicker">05 — Selective disclosure</div>
+      <h2 id="step5Title">What she approved unlocks. The rest stay hashes nobody can invert.</h2>
+      <p class="desc" id="step5Desc">Every field she didn't switch on stays redacted — but the district's original signature still verifies over the whole structure, so the provider can trust exactly what it received.</p>
+      <div class="flow single">
+        <div class="sheet stamped sealed">
+          <span class="sheet-tag verified">Presented · one-time nonce</span>
+          <div class="fline"><span class="fk">income_band ≤ 3</span><span class="fv" id="d5-income">TRUE</span></div>
+          <div class="fline"><span class="fk">first_gen</span><span class="fv" id="d5-firstgen">TRUE</span></div>
+          <div class="fline"><span class="fk">full_name</span><span class="fv" id="d5-name"><span class="redact-bar" style="width:80px;"></span></span></div>
+          <div class="fline"><span class="fk">county</span><span class="fv"><span class="redact-bar" style="width:70px;"></span></span></div>
+          <div class="fline"><span class="fk">income (exact)</span><span class="fv"><span class="redact-bar" style="width:90px;"></span></span></div>
+          <div class="seal">
+            <span class="seal-top">SIGNED</span>
+            <span class="seal-mid">district</span>
+            <span class="seal-bot">still valid</span>
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn ghost" onclick="go(4)">Back</button>
+        <button class="btn primary" onclick="go(6)">Verify on Elmwood's side</button>
+      </div>
+    </section>
+
+    <!-- 6 -->
+    <section class="step" data-step="6">
+      <div class="kicker">06 — Verification</div>
+      <h2>Four checks. About a second. No call to the district.</h2>
+      <p class="desc">Elmwood's system runs entirely against what it already has — it never learns which student is being checked, and it never sees the district's live records.</p>
+      <div class="checks" id="checks">
+        <div class="check" data-c="0">
+          <div class="check-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 12.5l5.5 5.5L20 6"/></svg></div>
+          <div><div class="ct">Issuer signature</div><div class="cd">Did a real school district sign this claim set?</div></div>
+        </div>
+        <div class="check" data-c="1">
+          <div class="check-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 12.5l5.5 5.5L20 6"/></svg></div>
+          <div><div class="ct">Holder signature over a fresh nonce</div><div class="cd">Is this Maria presenting it right now — not a replay of an old proof?</div></div>
+        </div>
+        <div class="check" data-c="2">
+          <div class="check-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 12.5l5.5 5.5L20 6"/></svg></div>
+          <div><div class="ct">Revocation status</div><div class="cd">One bit, checked in a downloaded list — the district never learns who looked.</div></div>
+        </div>
+        <div class="check" data-c="3" id="checkPredicate">
+          <div class="check-mark" id="checkPredicateDot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 12.5l5.5 5.5L20 6"/></svg></div>
+          <div><div class="ct">Predicate</div><div class="cd" id="checkPredicateDesc">income_band ≤ 3 and first_gen both hold.</div></div>
+        </div>
+      </div>
+      <div class="revrow">
+        <div class="party-label"><b>District status list</b><span id="revIndexLabel">bit —</span></div>
+        <div class="note" id="revNote">Bit not yet read.</div>
+        <button class="btn ghost" id="revBtn" onclick="toggleRevocation()">Flip the district's revocation bit</button>
+      </div>
+      <div class="controls">
+        <button class="btn ghost" onclick="go(5)">Back</button>
+        <button class="btn primary" onclick="go(7)">See the result</button>
+      </div>
+    </section>
+
+    <!-- 7 -->
+    <section class="step" data-step="7">
+      <div class="kicker">07 — Result</div>
+      <h2 id="step7Title">Eligible — and that's all Elmwood ever learns.</h2>
+      <div class="result" id="resultBanner">
+        <div class="result-seal" id="resultSeal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12.5l5.5 5.5L20 6"/></svg></div>
+        <div>
+          <div class="result-title" id="resultTitle">Verified: income_band ≤ 3, first_gen = true</div>
+          <div class="result-sub" id="resultSub">Signed by Lincoln HS · presented once · logged in Maria's disclosure history</div>
+        </div>
+      </div>
+      <p class="desc" id="step7Desc">Elmwood still makes the actual scholarship decision — Encompass never decides eligibility for them. It hands them a verified fact instead of a document packet nobody wanted to send or store. What they never saw:</p>
+      <div class="never" id="neverList"></div>
+      <div class="controls">
+        <button class="btn ghost" onclick="go(6)">Back</button>
+        <button class="btn ghost" onclick="go(4)">Change what's shared</button>
+        <button class="btn primary" onclick="go(8)">One more path: no counsellor available</button>
+      </div>
+    </section>
+
+    <!-- 8 -->
+    <section class="step" data-step="8">
+      <div class="kicker">08 — Optional tier · government-ID proof</div>
+      <h2>When there's no counsellor to ask, the chip tier steps in.</h2>
+      <p class="desc">Some facts — age, citizenship — have no school employee to certify them, and some students have no counsellor relationship at all. For that narrow class of claim, the Passport falls back to Self's identity wallet: it reads the NFC chip already embedded in a passport or eligible ID card and produces a zero-knowledge proof of one fact, generated on-device.</p>
+      <div class="flow">
+        <div>
+          <div class="party-label"><b>Government-issued ID</b><span>NFC chip</span></div>
+          <div class="note">Passport or ICAO-standard biometric ID card. Held to the back of the phone — the chip data never leaves the device.</div>
+          <div class="nfc" id="nfcZone">
+            <div class="nfc-card">
+              <div class="nfc-wave"></div><div class="nfc-wave"></div><div class="nfc-wave"></div>
+            </div>
+            <div class="nfc-status" id="nfcStatus">Ready to scan</div>
+            <button class="btn primary" id="nfcBtn" onclick="startNfcScan()">Tap ID to phone</button>
+          </div>
+        </div>
+        <div class="wire" id="nfcWire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 12h15m0 0-5-5m5 5-5 5"/></svg></div>
+        <div>
+          <div class="party-label"><b>Self protocol</b><span>zk-SNARK</span></div>
+          <div class="proof">
+            <div class="proof-veil" id="proofOverlay">Waiting for scan…</div>
+            <div class="sheet">
+              <div class="fline"><span class="fk">age ≥ 18</span><span class="fv true">TRUE</span></div>
+              <div class="fline"><span class="fk">nationality</span><span class="fv"><span class="redact-bar" style="width:70px;"></span></span></div>
+            </div>
+            <div class="note">Only the requested predicate leaves the device. Everything else on the ID stays unread.</div>
+          </div>
+        </div>
+      </div>
+      <p class="desc" style="margin-top:26px;">This is why it's the fallback tier, not the default: chip-based proof skews toward students who hold a passport or eligible ID in the first place — often the better-resourced households. The counsellor path stays primary because it's the one that works for students who can't produce a government document at all.</p>
+      <div class="controls">
+        <button class="btn ghost" onclick="go(7)">Back</button>
+        <button class="btn primary" onclick="go(0)">Start over</button>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="insp">
+    <div class="party-label insp-head" id="inspHead" role="button" tabindex="0" aria-expanded="true"
+         onclick="toggleInspector()"
+         onkeypress="if((event.key==='Enter'||event.key===' ')&&event.target===this)toggleInspector()">
+      <b>Cryptographic inspector</b>
+      <span class="insp-tabs">
+        <span class="insp-live" id="inspLive">live</span>
+        <button class="insp-tab on" id="tabStep" onclick="event.stopPropagation();setInspView('current')">this step</button>
+        <button class="insp-tab" id="tabAll" onclick="event.stopPropagation();setInspView('all')">full log</button>
+        <span class="expand-hint" id="inspHint">close</span>
+      </span>
+    </div>
+    <div class="insp-body open" id="inspBody"></div>
+  </div>
+
+  <div class="colophon">
+    <b>Encompass</b> is a concept prototype for an AI Passport ideathon submission. Credential structure follows W3C Verifiable Credentials in SD-JWT VC format with salted-hash selective disclosure; the optional identity-chip tier is modeled on <b>Self</b> (self.xyz), an open-source wallet that generates on-device zero-knowledge proofs from passports and ID cards. All names, districts, and providers shown here are fictional.
+  </div>
+
+</div>
+
+<script>
+  const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 12.5l5.5 5.5L20 6"/></svg>';
+  const CROSS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  const totalSteps = 9;
+  let current = 0;
+  const stepLabels = ["Problem","Issuance","Held","Request","Preview","Disclosure","Verify","Result","Fallback"];
+
+  /* ══════════════════════════════════════════════════════════════
+     Real SD-JWT VC over the Web Crypto API. No libraries.
+     Issuer keypair = the district. Holder keypair = Maria's Passport.
+     ══════════════════════════════════════════════════════════════ */
+
+  const ENC = new TextEncoder();
+  const DEC = new TextDecoder();
+  const SUBTLE = (window.crypto && window.crypto.subtle) || null;
+
+  const ISSUER_DID  = 'did:web:lincolnhs.elmwood.k12.example';
+  const AUDIENCE    = 'https://elmwood-rotary.example/present';
+  const STATUS_URI  = ISSUER_DID + '#status-list-1';
+  const CRED_INDEX  = 1174;                    // this credential's slot in the status bitstring
+  const STATUS_BITS = new Uint8Array(256);     // 2048-bit status list, all zeros = all active
+  const EXPIRY_ISO  = '2027-06-30T23:59:59Z';
+
+  // What the district actually certifies. Plaintext lives only on Maria's device.
+  const CLAIMS = [
+    ['income_band', 2],
+    ['first_gen',   true],
+    ['county',      'Elmwood'],
+    ['full_name',   'Maria O.']
+  ];
+  const FIELD_CLAIM = { income:'income_band', firstgen:'first_gen', name:'full_name' };
+
+  /* ---------- byte / base64url / hash helpers ---------- */
+
+  function b64u(bytes){
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    let s = '';
+    for(let i=0;i<u8.length;i++) s += String.fromCharCode(u8[i]);
+    return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  function unb64u(str){
+    const t = str.replace(/-/g,'+').replace(/_/g,'/');
+    const bin = atob(t + '==='.slice((t.length + 3) % 4));
+    const u8 = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) u8[i] = bin.charCodeAt(i);
+    return u8;
+  }
+  const b64uText = (s) => b64u(ENC.encode(s));
+  const fromB64uText = (s) => DEC.decode(unb64u(s));
+  const hexOf = (bytes) => Array.from(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes))
+    .map(b => b.toString(16).padStart(2,'0')).join('');
+  const randB64u = (n) => b64u(crypto.getRandomValues(new Uint8Array(n)));
+
+  async function sha256(str){
+    return new Uint8Array(await SUBTLE.digest('SHA-256', ENC.encode(str)));
+  }
+  const shortDigest = (h) => 'sha256:' + h.slice(0,4) + '…' + h.slice(-2);
+
+  /* ---------- key generation, Ed25519 with an ECDSA P-256 fallback ---------- */
+
+  const CRYPTO = { ready:false, live:false, alg:'', jws:'', curve:'', label:'', issuer:null, holder:null, note:'' };
+
+  function algParams(){
+    return CRYPTO.alg === 'Ed25519' ? {name:'Ed25519'} : {name:'ECDSA', namedCurve:'P-256'};
+  }
+  function signParams(){
+    return CRYPTO.alg === 'Ed25519' ? {name:'Ed25519'} : {name:'ECDSA', hash:'SHA-256'};
+  }
+  async function generatePair(alg){
+    const params = alg === 'Ed25519' ? {name:'Ed25519'} : {name:'ECDSA', namedCurve:'P-256'};
+    return SUBTLE.generateKey(params, true, ['sign','verify']);
+  }
+  // A browser can advertise Ed25519 and still fail on sign, so prove the whole
+  // round trip before committing to it.
+  async function tryEd25519(){
+    const kp = await generatePair('Ed25519');
+    const probe = ENC.encode('probe');
+    const sig = await SUBTLE.sign({name:'Ed25519'}, kp.privateKey, probe);
+    if(!await SUBTLE.verify({name:'Ed25519'}, kp.publicKey, sig, probe)) throw new Error('ed25519 round trip failed');
+    return kp;
+  }
+
+  async function initCrypto(){
+    if(!SUBTLE){
+      CRYPTO.note = 'window.crypto.subtle is unavailable in this browser, so no keys could be generated. '
+                  + 'Serve the file over http:// or https:// (or open it locally in Chrome, Firefox or Safari) to run the real crypto.';
+      CRYPTO.label = 'unavailable';
+      CRYPTO.ready = true;
+      return;
+    }
+    try{
+      CRYPTO.issuer = await tryEd25519();
+      CRYPTO.alg = 'Ed25519'; CRYPTO.jws = 'EdDSA'; CRYPTO.curve = 'Ed25519';
+      CRYPTO.label = 'Ed25519 · JWS alg EdDSA';
+    }catch(e){
+      try{
+        CRYPTO.issuer = await generatePair('ECDSA');
+        CRYPTO.alg = 'ECDSA'; CRYPTO.jws = 'ES256'; CRYPTO.curve = 'P-256';
+        CRYPTO.label = 'ECDSA P-256 · JWS alg ES256';
+        CRYPTO.note = 'Ed25519 is not available in this browser, so the fallback curve is in use. '
+                    + 'Everything below is still generated, signed and verified live.';
+      }catch(e2){
+        CRYPTO.note = 'Key generation failed: ' + (e2 && e2.message ? e2.message : e2);
+        CRYPTO.label = 'unavailable';
+        CRYPTO.ready = true;
+        return;
+      }
+    }
+    const run = newRun(0);
+    logOp(0, run, 0, 'issuer keypair · ' + CRYPTO.label, 'district signing key', null, 'ok');
+    if(CRYPTO.note) logOp(0, run, 0, 'algorithm fallback', CRYPTO.note, null, null);
+
+    const t0 = performance.now();
+    CRYPTO.holder = await generatePair(CRYPTO.alg);   // a separate key, held by the Passport
+    logOp(0, run, 1, 'holder keypair · ' + CRYPTO.label,
+      "Maria's Passport key — separate from the issuer's", performance.now() - t0, 'ok');
+    CRYPTO.live = true;
+    CRYPTO.ready = true;
+  }
+
+  /* ---------- operation log ----------
+     Every real crypto call appends an entry the moment it returns, with its own
+     measured duration. Phases are revealed at the pace of the step they belong to,
+     so the panel narrates what just ran instead of only showing the end state. */
+
+  const LOG = [];
+  const LOG_RUN = {};                       // phase step -> latest run number
+  const PHASE_OF_STEP = {0:0, 1:1, 2:1, 3:1, 4:1, 5:5, 6:6, 7:6, 8:6};
+  const PHASE_LABEL = {
+    0:'Keys · generated on load',
+    1:'01 · Issuance — district signs',
+    5:'05 · Presentation — holder signs',
+    6:'06 · Verification — verifier checks'
+  };
+  const REDUCED_MOTION = window.matchMedia
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function newRun(step){ LOG_RUN[step] = (LOG_RUN[step] || 0) + 1; return LOG_RUN[step]; }
+  function logOp(step, run, group, label, value, ms, status, extra){
+    LOG.push(Object.assign({step, run, group, label, value, ms, status, shown:false}, extra || {}));
+  }
+  function entriesFor(step){
+    return LOG.filter(e => e.step === step && e.run === LOG_RUN[step]);
+  }
+  const fmtMs = (ms) => ms == null ? '' : (ms < 1 ? ms.toFixed(2) : ms.toFixed(1)) + ' ms';
+  const cut = (s, n) => { s = String(s); return s.length > n ? s.slice(0, n) + '…' : s; };
+
+  let REVEAL_TIMERS = [];
+  function setLive(on){
+    const el = document.getElementById('inspLive');
+    if(el) el.classList.toggle('on', !!on);
+  }
+  function clearReveal(){
+    REVEAL_TIMERS.forEach(t => clearTimeout(t));
+    REVEAL_TIMERS = [];
+    LOG.forEach(e => e.shown = true);       // anything mid-reveal still happened
+    setLive(false);
+  }
+  // Walks a phase's entries group by group, so the transcript fills in step order.
+  function revealPhase(step, stagger, onGroup){
+    clearReveal();
+    const list = entriesFor(step);
+    if(!list.length){ renderInspector(); return; }
+    const groups = [...new Set(list.map(e => e.group))].sort((a,b) => a-b);
+    const gap = REDUCED_MOTION ? 0 : stagger;
+    list.forEach(e => e.shown = false);
+    setLive(true);
+    renderInspector();
+    groups.forEach((g, i) => {
+      REVEAL_TIMERS.push(setTimeout(() => {
+        list.filter(e => e.group === g).forEach(e => e.shown = true);
+        if(onGroup) onGroup(g);
+        if(i === groups.length - 1) setLive(false);
+        renderInspector();
+      }, gap * (i + 1)));
+    });
+  }
+
+  /* ---------- step 01 · issuance ---------- */
+
+  let CRED = null, PRES = null, VERDICT = null;
+
+  async function issue(){
+    const run = newRun(1);
+    let g = 0;
+    const disclosures = [];
+    for(const [name, value] of CLAIMS){
+      const t0 = performance.now();
+      const salt = randB64u(16);                                 // 128-bit salt per claim
+      const json = JSON.stringify([salt, name, value]);          // [salt, claim name, value]
+      const str  = b64uText(json);                               // the disclosure string
+      const dig  = await sha256(str);                            // SHA-256 over that string
+      const dt = performance.now() - t0;
+      disclosures.push({ name, value, salt, json, str, digest:b64u(dig), digestHex:hexOf(dig) });
+      logOp(1, run, g, 'salt + disclosure · ' + name, cut(str, 44), null, null, {claim:name});
+      logOp(1, run, g, 'SHA-256 digest · ' + name, shortDigest(hexOf(dig)), dt, null, {claim:name});
+      g++;
+    }
+
+    const holderJwk = await SUBTLE.exportKey('jwk', CRYPTO.holder.publicKey);
+    delete holderJwk.ext; delete holderJwk.key_ops;
+
+    const payload = {
+      iss: ISSUER_DID,
+      vct: 'ScholarshipEligibilityCredential',
+      _sd_alg: 'sha-256',
+      _sd: disclosures.map(d => d.digest),                       // digests only — no plaintext
+      cnf: { jwk: holderJwk },                                   // binds the credential to the holder key
+      status: { idx: CRED_INDEX, uri: STATUS_URI },
+      exp: Math.floor(Date.parse(EXPIRY_ISO) / 1000)
+    };
+    const header = { alg: CRYPTO.jws, typ: 'dc+sd-jwt', kid: ISSUER_DID + '#key-1' };
+    const signingInput = b64uText(JSON.stringify(header)) + '.' + b64uText(JSON.stringify(payload));
+    logOp(1, run, g++, 'payload assembled',
+      payload._sd.length + ' digests · cnf.jwk · exp ' + EXPIRY_ISO.slice(0,10), null, null);
+
+    const ts = performance.now();
+    const sigBytes = new Uint8Array(await SUBTLE.sign(signParams(), CRYPTO.issuer.privateKey, ENC.encode(signingInput)));
+    logOp(1, run, g, 'issuer signature · ' + CRYPTO.jws + ' over ' + signingInput.length + ' bytes',
+      cut(hexOf(sigBytes), 40), performance.now() - ts, 'ok');
+
+    CRED = {
+      header, payload, disclosures, signingInput,
+      sigBytes, sig:b64u(sigBytes), sigHex:hexOf(sigBytes),
+      jwt: signingInput + '.' + b64u(sigBytes)
+    };
+    PRES = null; VERDICT = null;
+  }
+
+  /* ---------- step 05 · presentation ---------- */
+
+  async function present(){
+    if(!CRED) return;
+    const run = newRun(5);
+    const attached = CRED.disclosures.filter(d =>
+      Object.keys(FIELD_CLAIM).some(k => fieldState[k] && FIELD_CLAIM[k] === d.name));
+    logOp(5, run, 0, 'disclosures selected',
+      attached.length + ' of ' + CRED.disclosures.length + ' · '
+      + (attached.map(d => d.name).join(', ') || 'none'), null, null);
+
+    // Only the selected disclosure strings travel. Everything else stays a digest.
+    const sdJwt = CRED.jwt + '~' + attached.map(d => d.str).join('~') + (attached.length ? '~' : '');
+    const th = performance.now();
+    const sdHash = b64u(await sha256(sdJwt));
+    logOp(5, run, 1, 'presentation assembled · SHA-256 over ' + sdJwt.length + ' bytes',
+      cut(sdHash, 32), performance.now() - th, null);
+
+    const nonce = randB64u(16);                                  // fresh every presentation
+    logOp(5, run, 2, 'fresh nonce · 128 bits', nonce, null, null);
+
+    const kbHeader  = { alg: CRYPTO.jws, typ: 'kb+jwt' };
+    const kbPayload = { nonce, aud: AUDIENCE, iat: Math.floor(Date.now()/1000), sd_hash: sdHash };
+    const kbInput   = b64uText(JSON.stringify(kbHeader)) + '.' + b64uText(JSON.stringify(kbPayload));
+    const tk = performance.now();
+    const kbSig     = new Uint8Array(await SUBTLE.sign(signParams(), CRYPTO.holder.privateKey, ENC.encode(kbInput)));
+    logOp(5, run, 3, 'holder signature · ' + CRYPTO.jws + ' over nonce + aud + sd_hash',
+      cut(hexOf(kbSig), 40), performance.now() - tk, 'ok');
+
+    // What the holder believes it revealed — the verifier recomputes this independently.
+    const revealed = {};
+    attached.forEach(d => { revealed[d.name] = d.value; });
+
+    PRES = {
+      attached, sdJwt, sdHash, nonce, kbHeader, kbPayload, kbInput,
+      kbSigBytes:kbSig, kbSigHex:hexOf(kbSig),
+      combined: sdJwt + kbInput + '.' + b64u(kbSig),
+      revealed
+    };
+    VERDICT = null;
+  }
+
+  /* ---------- step 06 · verification, verifier side only ---------- */
+
+  function statusBit(idx){ return (STATUS_BITS[idx >> 3] >> (7 - (idx & 7))) & 1; }
+  function flipStatusBit(idx){ STATUS_BITS[idx >> 3] ^= (1 << (7 - (idx & 7))); }
+
+  async function verifyPresentation(){
+    if(!CRED || !PRES){
+      VERDICT = { issuer:false, holder:false, status:false, predicate:false,
+                  revealed:{}, digests:[], missing:['income_band','first_gen'],
+                  reason:'nothing presented' };
+      return;
+    }
+    const run = newRun(6);
+    const [hdrB64, payloadB64] = CRED.jwt.split('.');
+    const header  = JSON.parse(fromB64uText(hdrB64));
+    const payload = JSON.parse(fromB64uText(payloadB64));
+
+    /* 1 — issuer signature over the payload */
+    let t0 = performance.now();
+    const issuerOk = await SUBTLE.verify(signParams(), CRYPTO.issuer.publicKey,
+      CRED.sigBytes, ENC.encode(hdrB64 + '.' + payloadB64));
+    logOp(6, run, 0, 'verify issuer signature · ' + header.alg,
+      'over ' + (hdrB64.length + 1 + payloadB64.length) + ' bytes with the issuer public key',
+      performance.now() - t0, issuerOk ? 'ok' : 'fail');
+
+    /* 2 — holder signature over the fresh nonce, using the key named in cnf.jwk */
+    let holderOk = false, holderNote = '';
+    t0 = performance.now();
+    try{
+      const holderPub = await SUBTLE.importKey('jwk', payload.cnf.jwk, algParams(), true, ['verify']);
+      const sigOk = await SUBTLE.verify(signParams(), holderPub, PRES.kbSigBytes, ENC.encode(PRES.kbInput));
+      const bindOk = PRES.kbPayload.sd_hash === b64u(await sha256(PRES.sdJwt));
+      const audOk  = PRES.kbPayload.aud === AUDIENCE;
+      holderOk = sigOk && bindOk && audOk;
+      holderNote = 'signature ' + (sigOk ? 'valid' : 'invalid')
+                 + ' · sd_hash ' + (bindOk ? 'matches presentation' : 'mismatch')
+                 + ' · aud ' + (audOk ? 'matches verifier' : 'mismatch');
+    }catch(e){
+      holderNote = 'holder key could not be imported: ' + (e && e.message ? e.message : e);
+    }
+    logOp(6, run, 1, 'import cnf.jwk + verify holder signature', holderNote,
+      performance.now() - t0, holderOk ? 'ok' : 'fail');
+
+    /* 3 — revocation bit at this credential's index */
+    t0 = performance.now();
+    const bit = statusBit(payload.status.idx);
+    const statusOk = bit === 0;
+    logOp(6, run, 2, 'read status bit ' + payload.status.idx,
+      'byte ' + (payload.status.idx >> 3) + ' mask 0x'
+      + (1 << (7 - (payload.status.idx & 7))).toString(16) + ' → ' + bit
+      + (statusOk ? ' (active)' : ' (revoked)'),
+      performance.now() - t0, statusOk ? 'ok' : 'fail');
+
+    /* 4 — recompute each attached digest, check membership, then evaluate the predicate */
+    const digests = [];
+    const revealed = {};
+    for(const str of PRES.attached.map(d => d.str)){
+      const td = performance.now();
+      const dig = await sha256(str);
+      const d64 = b64u(dig);
+      const inSd = payload._sd.indexOf(d64) !== -1;
+      let name = '(unparsed)', value;
+      try{
+        const parsed = JSON.parse(fromB64uText(str));
+        name = parsed[1]; value = parsed[2];
+      }catch(e){}
+      digests.push({ name, str, digest:d64, digestHex:hexOf(dig), inSd });
+      if(inSd) revealed[name] = value;                           // only signed disclosures count
+      logOp(6, run, 3, 'recompute digest · ' + name,
+        shortDigest(hexOf(dig)) + (inSd ? ' found in _sd' : ' NOT in the signed _sd array'),
+        performance.now() - td, inSd ? 'ok' : 'fail');
+    }
+    if(!PRES.attached.length){
+      logOp(6, run, 3, 'recompute digests', 'no disclosures attached — nothing to recompute', null, 'fail');
+    }
+    const allBound = digests.length > 0 && digests.every(d => d.inSd);
+    const bandOk   = typeof revealed.income_band === 'number' && revealed.income_band <= 3;
+    const genOk    = revealed.first_gen === true;
+    const predicateOk = allBound && bandOk && genOk;
+
+    const missing = ['income_band','first_gen'].filter(n => !(n in revealed));
+    logOp(6, run, 3, 'evaluate predicate',
+      'income_band ≤ 3 → ' + bandOk + ' · first_gen → ' + genOk
+      + (missing.length ? ' · missing: ' + missing.join(', ') : ''),
+      null, predicateOk ? 'ok' : 'fail');
+
+    VERDICT = {
+      issuer: issuerOk, holder: holderOk, status: statusOk, predicate: predicateOk,
+      holderNote, statusBit: bit, statusIdx: payload.status.idx,
+      digests, revealed, missing, bandOk, genOk, allBound, header, payload
+    };
+  }
+
+  /* ---------- lazily keep the chain current ---------- */
+
+  async function ensureIssued(){ if(CRYPTO.live && !CRED) await issue(); }
+  async function ensurePresented(){ await ensureIssued(); if(CRYPTO.live && !PRES) await present(); }
+  async function ensureVerified(){ await ensurePresented(); if(!VERDICT) await verifyPresentation(); }
+  function invalidate(){ PRES = null; VERDICT = null; }
+
+  function buildLedger(){
+    const p = document.getElementById('ledger');
+    p.innerHTML = '';
+    for(let i=0;i<totalSteps;i++){
+      const b = document.createElement('button');
+      b.dataset.i = i;
+      b.innerHTML = '<span class="lnum">'+String(i).padStart(2,'0')+'</span><span class="lname">'+stepLabels[i]+'</span>';
+      b.onclick = () => go(i);
+      p.appendChild(b);
+    }
+  }
+
+  async function go(i){
+    if(i > 0 && !CRYPTO.ready) return;          // keys must exist before anything is signed
+    clearReveal();
+    current = i;
+    // the panel follows the walkthrough: current phase while stepping, whole log at the end
+    INSP_VIEW = i >= 7 ? 'all' : 'current';
+    document.querySelectorAll('.step').forEach(s => {
+      s.classList.toggle('active', Number(s.dataset.step) === i);
+    });
+    document.querySelectorAll('.ledger button').forEach(b => {
+      const idx = Number(b.dataset.i);
+      b.classList.toggle('active', idx === i);
+      b.classList.toggle('done', idx < i);
+    });
+    // deliberately no scrolling here: stepping through must not yank the reader
+    // away from whatever they were looking at, the inspector especially
+
+    if(i !== 1) renderStep1();                  // never leave a half-revealed sheet behind
+    if(i === 0){ revealPhase(0, 220); }
+    if(i === 1){
+      renderStep1(0);
+      await ensureIssued();                     // the district signs on arrival
+      revealPhase(1, 170, g => renderStep1(g + 1));
+    }
+    if(i === 2 || i === 3 || i === 4){ revealPhase(1, 0); }
+    if(i === 4){ resetFields(); }
+    if(i === 5){
+      await ensurePresented();
+      renderStep5();
+      revealPhase(5, 200);
+    }
+    if(i === 6){ await animateChecks(); }
+    if(i === 7){ await ensureVerified(); renderStep7(); }
+    if(i === 8){ resetNfc(); }
+    if(i !== 1) renderStep1();                  // issuance may have happened lazily just now
+    renderInspector();
+  }
+
+  function verdictOk(){
+    return !!(VERDICT && VERDICT.issuer && VERDICT.holder && VERDICT.status && VERDICT.predicate);
+  }
+
+  // count = how many claims (in CLAIMS order) have been computed so far; omit for all
+  function renderStep1(count){
+    ['income_band','first_gen','county'].forEach(name => {
+      const el = document.getElementById('d1-' + name);
+      if(!el) return;
+      const d = CRED && CRED.disclosures.find(x => x.name === name);
+      const idx = CLAIMS.findIndex(c => c[0] === name);
+      const revealed = count === undefined || idx < count;
+      el.textContent = !CRYPTO.live ? 'sha256:unavailable'
+                     : (d && revealed) ? shortDigest(d.digestHex) : 'sha256:…';
+    });
+  }
+
+  function renderStep5(){
+    const redact = (w) => '<span class="redact-bar" style="width:'+w+'px;"></span>';
+    const income = document.getElementById('d5-income');
+    const firstgen = document.getElementById('d5-firstgen');
+    const name = document.getElementById('d5-name');
+
+    // Read straight off the disclosure strings actually attached to the presentation.
+    const shown = (PRES && PRES.revealed) || {};
+    const bandShown = typeof shown.income_band === 'number' && shown.income_band <= 3;
+    const genShown = shown.first_gen === true;
+    const nameShown = typeof shown.full_name === 'string';
+
+    income.innerHTML = bandShown ? 'TRUE' : redact(50);
+    income.className = 'fv' + (bandShown ? ' true' : '');
+    firstgen.innerHTML = genShown ? 'TRUE' : redact(50);
+    firstgen.className = 'fv' + (genShown ? ' true' : '');
+    name.innerHTML = nameShown ? shown.full_name : redact(80);
+    name.className = 'fv';
+    name.style.color = nameShown ? 'var(--oxide)' : '';
+
+    const shared = [bandShown, genShown].filter(Boolean).length;
+    document.getElementById('step5Desc').textContent = shared === 2
+      ? "Maria revealed both predicate values Elmwood asked for. Every other field in the signed set stays redacted — but the district's original signature still verifies over the whole structure."
+      : "Maria withheld " + (2 - shared) + " of the 2 fields Elmwood's purpose needs. What's redacted below stays redacted for Elmwood too — the signature still verifies, it just can't confirm what wasn't shown.";
+  }
+
+  let checkTimers = [];
+
+  function predicateText(){
+    const m = VERDICT ? VERDICT.missing : ['income_band','first_gen'];
+    if(m.length === 2) return "income_band and first_gen were both withheld — nothing to check.";
+    if(m[0] === 'first_gen') return "first_gen was withheld — can't confirm this predicate.";
+    if(m[0] === 'income_band') return "income_band was withheld — can't confirm this predicate.";
+    if(VERDICT && !VERDICT.allBound) return "a disclosure didn't match the signed digest set — can't confirm this predicate.";
+    return "the revealed values don't satisfy income_band ≤ 3 and first_gen.";
+  }
+
+  async function animateChecks(){
+    checkTimers.forEach(t => clearTimeout(t));
+    checkTimers = [];
+    clearReveal();
+    document.querySelectorAll('.check').forEach(c => c.classList.remove('on','fail'));
+    renderRevocationControl();
+
+    await ensureVerified();                       // the four checks below are its actual output
+    renderRevocationControl();
+
+    // hide this run's transcript, then release each line with the tick it belongs to
+    const entries = entriesFor(6);
+    entries.forEach(e => e.shown = false);
+    setLive(true);
+    renderInspector();
+
+    const results = [VERDICT.issuer, VERDICT.holder, VERDICT.status, VERDICT.predicate];
+    document.querySelectorAll('.check[data-c]').forEach((c, idx) => {
+      const isPredicate = c.id === 'checkPredicate';
+      const passed = results[idx];
+      checkTimers.push(setTimeout(() => {
+        c.classList.add(passed ? 'on' : 'fail');
+        const mark = c.querySelector('.check-mark');
+        if(mark) mark.innerHTML = passed ? TICK : CROSS;
+        if(isPredicate){
+          document.getElementById('checkPredicateDesc').textContent =
+            passed ? 'income_band ≤ 3 and first_gen both hold.' : predicateText();
+        }
+        entries.filter(e => e.group === idx).forEach(e => e.shown = true);
+        if(idx === 3) setLive(false);
+        renderInspector();
+      }, 260 * (idx+1)));
+    });
+  }
+
+  /* ---------- revocation demo ---------- */
+
+  function renderRevocationControl(){
+    const label = document.getElementById('revIndexLabel');
+    const note = document.getElementById('revNote');
+    const btn = document.getElementById('revBtn');
+    if(!label) return;
+    const bit = statusBit(CRED_INDEX);
+    label.textContent = 'bit ' + CRED_INDEX + ' of 2048';
+    note.innerHTML = bit
+      ? '<b>Bit ' + CRED_INDEX + ' = 1 — revoked.</b> The district flipped one bit in a list it publishes to everyone. Nothing was re-signed and nobody was told who asked.'
+      : '<b>Bit ' + CRED_INDEX + ' = 0 — active.</b> Elmwood reads this out of a downloaded bitstring, so the district never learns that a check happened.';
+    btn.textContent = bit ? 'Restore the credential' : "Flip the district's revocation bit";
+    btn.classList.toggle('warn', !bit);
+    btn.classList.toggle('ghost', !!bit);
+  }
+
+  async function toggleRevocation(){
+    flipStatusBit(CRED_INDEX);
+    VERDICT = null;                               // status changed — verify again for real
+    await animateChecks();
+  }
+
+  function renderStep7(){
+    const eligible = verdictOk();
+    const revoked = !!(VERDICT && !VERDICT.status);
+    const banner = document.getElementById('resultBanner');
+    const seal = document.getElementById('resultSeal');
+    const sub = document.getElementById('resultSub');
+    const never = document.getElementById('neverList');
+
+    banner.classList.toggle('rejected', !eligible);
+
+    if(eligible){
+      document.getElementById('step7Title').textContent = "Eligible — and that's all Elmwood ever learns.";
+      seal.innerHTML = TICK;
+      document.getElementById('resultTitle').textContent = 'Verified: income_band ≤ 3, first_gen = true';
+      sub.textContent = "Signed by Lincoln HS · presented once · logged in Maria's disclosure history";
+      document.getElementById('step7Desc').textContent = 'Elmwood still makes the actual scholarship decision — Encompass never decides eligibility for them. It hands them a verified fact instead of a document packet nobody wanted to send or store. What they never saw:';
+    } else if(revoked){
+      document.getElementById('step7Title').textContent = 'Revoked — the signature holds, the credential does not.';
+      seal.innerHTML = CROSS;
+      document.getElementById('resultTitle').textContent = 'Revoked: status list bit ' + CRED_INDEX + ' = 1';
+      sub.textContent = "Issuer signature still verifies · the district withdrew this credential after issuing it";
+      document.getElementById('step7Desc').textContent = "A signed sheet of paper can't be taken back once it's in thirty inboxes. This one was withdrawn by flipping a single bit in a public list, with no message to Elmwood and no record of who checked. What they still never saw:";
+    } else {
+      document.getElementById('step7Title').textContent = "Not verified — Elmwood can't confirm eligibility.";
+      seal.innerHTML = CROSS;
+      document.getElementById('resultTitle').textContent = 'Incomplete: required predicate not disclosed';
+      sub.textContent = "Nothing was falsified or denied — the fields just weren't shown, so there's nothing to check them against.";
+      document.getElementById('step7Desc').textContent = "This isn't a rejection of Maria — it's Elmwood's system correctly refusing to guess. Go back and switch the withheld fields on if she wants this application to clear. What Elmwood learned instead:";
+    }
+
+    const revealed = (VERDICT && VERDICT.revealed) || {};
+    const missing = [];
+    if(!('income_band' in revealed)) missing.push('income_band ≤ 3 (withheld)');
+    if(!('first_gen' in revealed)) missing.push('first_gen (withheld)');
+    const base = ['Exact household income','The tax return itself',
+      ('full_name' in revealed) ? null : "Maria's full name",
+      "Which other scholarships she's applied to","Parent's employer or status",'Her county of residence']
+      .filter(Boolean);
+    never.innerHTML = [...missing, ...base].map(t => '<div>'+t+'</div>').join('');
+  }
+
+  function toggleFlag(el){
+    const d = document.getElementById('flagDetail');
+    d.classList.toggle('open');
+    el.querySelector('.expand-hint').textContent = d.classList.contains('open') ? 'hide' : 'detail';
+  }
+
+  const fieldState = { income:true, firstgen:true, name:false };
+
+  const SCHOLARSHIP_BUCKETS = [
+    { needs: [],                           count: 3  },
+    { needs: ['income'],                   count: 8  },
+    { needs: ['firstgen'],                 count: 5  },
+    { needs: ['income','firstgen'],        count: 11 },
+    { needs: ['income','firstgen','name'], count: 3  },
+  ];
+  const TOTAL_SCHOLARSHIPS = SCHOLARSHIP_BUCKETS.reduce((s,b) => s + b.count, 0);
+
+  function resetFields(){
+    fieldState.income = true; fieldState.firstgen = true; fieldState.name = false;
+    invalidate();
+    syncFieldUI();
+  }
+  function toggleField(key){
+    fieldState[key] = !fieldState[key];
+    invalidate();                                  // a new selection means a new presentation
+    syncFieldUI();
+  }
+  function declineAll(){
+    fieldState.income = false; fieldState.firstgen = false; fieldState.name = false;
+    invalidate();
+    syncFieldUI();
+  }
+  function computeReach(){
+    const shared = Object.keys(fieldState).filter(k => fieldState[k]);
+    let eligible = 0;
+    SCHOLARSHIP_BUCKETS.forEach(b => {
+      if(b.needs.every(n => shared.includes(n))) eligible += b.count;
+    });
+    return eligible;
+  }
+
+  function syncFieldUI(){
+    const map = { income:'sw-income', firstgen:'sw-firstgen', name:'sw-name' };
+    Object.keys(map).forEach(k => {
+      document.getElementById(map[k]).classList.toggle('on', fieldState[k]);
+    });
+    document.getElementById('nameWarn').classList.toggle('show', fieldState.name);
+
+    const count = Object.values(fieldState).filter(Boolean).length;
+    const summary = document.getElementById('discSummary');
+    if(count === 0){
+      summary.textContent = 'Sharing nothing — nothing leaves the Passport';
+    } else if(fieldState.name){
+      summary.textContent = 'Sharing ' + count + ' of 3 requested fields · including the over-asked field';
+    } else {
+      summary.textContent = 'Sharing ' + count + ' of 3 requested fields · everything else stays hidden';
+    }
+
+    const eligible = computeReach();
+    const ratio = eligible / TOTAL_SCHOLARSHIPS;
+    const numEl = document.getElementById('reachNumber');
+    const fillEl = document.getElementById('reachFill');
+    const labelEl = document.getElementById('reachLabel');
+    numEl.textContent = eligible;
+    fillEl.style.width = Math.round(ratio * 100) + '%';
+    numEl.classList.remove('mid','low');
+    fillEl.classList.remove('mid','low');
+    if(ratio < 0.4){ numEl.classList.add('low'); fillEl.classList.add('low'); }
+    else if(ratio < 0.8){ numEl.classList.add('mid'); fillEl.classList.add('mid'); }
+    labelEl.textContent = eligible === TOTAL_SCHOLARSHIPS
+      ? 'every tracked county scholarship clears with this disclosure — including the ones asking for more than they need.'
+      : 'county scholarships Maria could clear the eligibility bar for with this disclosure — sharing less than a provider asks can mean fewer matches, not more.';
+    renderInspector();
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     Inspector — the live artifacts, nothing pre-baked.
+     ══════════════════════════════════════════════════════════════ */
+
+  function esc(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  function kv(k, v, cls){
+    return '<div class="fline"><span class="fk">' + esc(k) + '</span><span class="fv'
+         + (cls ? ' ' + cls : '') + '">' + esc(v) + '</span></div>';
+  }
+  function blob(label, text){
+    return '<p class="blob"><b>' + esc(label) + '</b>\n' + esc(text) + '</p>';
+  }
+  function mark(ok){ return ok ? '<span class="ok">PASS</span>' : '<span class="no">FAIL</span>'; }
+  function sheet(tag, inner, tagCls){
+    return '<div class="sheet"><span class="sheet-tag' + (tagCls ? ' ' + tagCls : '') + '">'
+         + esc(tag) + '</span>' + inner + '</div>';
+  }
+
+  let INSP_VIEW = 'current';
+
+  function setInspView(v){
+    INSP_VIEW = v;
+    if(!document.getElementById('inspBody').classList.contains('open')) setInspector(true);
+    else renderInspector();
+  }
+
+  function setInspector(open){
+    const body = document.getElementById('inspBody');
+    const head = document.getElementById('inspHead');
+    body.classList.toggle('open', open);
+    head.setAttribute('aria-expanded', open ? 'true' : 'false');
+    document.getElementById('inspHint').textContent = open ? 'close' : 'open';
+    if(open) renderInspector();
+  }
+  function toggleInspector(){
+    setInspector(!document.getElementById('inspBody').classList.contains('open'));
+  }
+  // reached from the masthead, so it has to bring the panel into view as well
+  function openInspector(){
+    setInspector(true);
+    document.getElementById('inspHead').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
+  /* ---------- transcript ---------- */
+
+  function transcript(list){
+    if(!list.length){
+      return '<div class="logline"><span class="logt">—</span>'
+           + '<span class="logv">Nothing has run yet at this step.</span></div>';
+    }
+    let html = '', lastKey = '';
+    list.forEach(e => {
+      const key = e.step + '/' + e.run;
+      if(key !== lastKey){
+        html += '<div class="logphase">' + esc(PHASE_LABEL[e.step] || ('step ' + e.step))
+              + ((LOG_RUN[e.step] || 1) > 1 ? ' · run ' + e.run : '') + '</div>';
+        lastKey = key;
+      }
+      html += '<div class="logline"><span class="logt">' + esc(fmtMs(e.ms)) + '</span>'
+            + '<span class="logv"><b>' + esc(e.label) + '</b>'
+            + (e.value ? '  ' + esc(e.value) : '')
+            + (e.status ? '  ' + mark(e.status === 'ok') : '') + '</span></div>';
+    });
+    return html;
+  }
+
+  /* ---------- artifact sheets ---------- */
+
+  function keysSheet(){
+    let keys = kv('algorithm', CRYPTO.label || 'generating…');
+    if(CRYPTO.live){
+      keys += kv('issuer key', 'district signing key · private key never exported')
+            + kv('holder key', "Maria's Passport key · separate keypair, bound in cnf.jwk");
+    }
+    if(CRYPTO.note) keys += '<p class="blob">' + esc(CRYPTO.note) + '</p>';
+    return sheet('Keys · crypto.subtle.generateKey on load', keys);
+  }
+
+  function issuanceSheet(){
+    if(!CRED) return sheet('01 · Issuance', '<p class="blob">Not issued yet.</p>');
+    let iss = '';
+    CRED.disclosures.forEach(d => {
+      iss += blob('disclosure · ' + d.name, d.str + '\n  decodes to  ' + d.json
+                + '\n  SHA-256     ' + d.digestHex);
+    });
+    iss += blob('_sd digest array (base64url, signed over)', JSON.stringify(CRED.payload._sd, null, 2));
+    iss += blob('signed payload', JSON.stringify(CRED.payload, null, 2));
+    iss += blob('protected header', JSON.stringify(CRED.header));
+    iss += blob('issuer signature · ' + CRED.sigBytes.length + ' bytes (hex)', CRED.sigHex);
+    return sheet('01 · Issuance — signed by the district', iss, 'verified');
+  }
+
+  function presentationSheet(){
+    if(PRES){
+      let pr = kv('disclosures attached', PRES.attached.length + ' of ' + CRED.disclosures.length);
+      PRES.attached.forEach(d => { pr += kv('· ' + d.name, 'revealed'); });
+      CRED.disclosures.filter(d => PRES.attached.indexOf(d) === -1)
+        .forEach(d => { pr += kv('· ' + d.name, 'withheld — digest only'); });
+      pr += blob('fresh nonce (128-bit)', PRES.nonce);
+      pr += blob('key-binding JWT payload', JSON.stringify(PRES.kbPayload, null, 2));
+      pr += blob('key-binding signing input', PRES.kbInput);
+      pr += blob('holder signature · ' + PRES.kbSigBytes.length + ' bytes (hex)', PRES.kbSigHex);
+      pr += blob('presented SD-JWT (~ separated)', PRES.sdJwt);
+      return sheet('05 · Presentation — signed by the holder', pr, 'verified');
+    }
+    return sheet('05 · Presentation', '<p class="blob">Nothing presented yet — approve a disclosure at step 04.</p>');
+  }
+
+  function verificationSheet(){
+    if(VERDICT){
+      let v = '<p class="blob"><b>1 · issuer signature</b>  ' + mark(VERDICT.issuer)
+            + '\ncrypto.subtle.verify over the header.payload signing input with the issuer public key.</p>';
+      v += '<p class="blob"><b>2 · holder signature over the nonce</b>  ' + mark(VERDICT.holder)
+            + '\n' + esc(VERDICT.holderNote || '')
+            + '\nchecked against the public key read out of cnf.jwk in the issuer-signed payload.</p>';
+      v += '<p class="blob"><b>3 · revocation status</b>  ' + mark(VERDICT.status)
+            + '\nbit ' + VERDICT.statusIdx + ' of the 2048-bit status list = ' + VERDICT.statusBit
+            + ' (byte ' + (VERDICT.statusIdx >> 3) + ', mask 0x'
+            + (1 << (7 - (VERDICT.statusIdx & 7))).toString(16) + ').</p>';
+      let dg = '';
+      VERDICT.digests.forEach(d => {
+        dg += '\n  ' + d.name + '  ' + d.digestHex.slice(0,16) + '…  '
+            + (d.inSd ? 'found in _sd' : 'NOT in _sd');
+      });
+      if(!dg) dg = '\n  (no disclosures attached — nothing to recompute)';
+      v += '<p class="blob"><b>4 · predicate</b>  ' + mark(VERDICT.predicate)
+            + '\nrecomputed digests:' + esc(dg)
+            + '\nrevealed values: ' + esc(JSON.stringify(VERDICT.revealed))
+            + '\nincome_band ≤ 3 → ' + VERDICT.bandOk + '   first_gen → ' + VERDICT.genOk
+            + (VERDICT.missing.length ? '\nmissing from the presentation: ' + esc(VERDICT.missing.join(', ')) : '')
+            + '</p>';
+      return sheet('06 · Verification — verifier side only', v, verdictOk() ? 'verified' : 'flagged');
+    }
+    return sheet('06 · Verification', '<p class="blob">Not verified yet — run step 06.</p>');
+  }
+
+  /* ---------- the panel itself ---------- */
+
+  function renderInspector(){
+    const body = document.getElementById('inspBody');
+    if(!body) return;
+
+    // header stays current even while the panel is shut
+    document.getElementById('tabAll').textContent = 'full log · ' + LOG.length;
+    document.getElementById('tabStep').classList.toggle('on', INSP_VIEW === 'current');
+    document.getElementById('tabAll').classList.toggle('on', INSP_VIEW === 'all');
+    if(!body.classList.contains('open')) return;
+
+    const prevLog = body.querySelector('.insp-log');
+    const prevTop = prevLog ? prevLog.scrollTop : null;
+    const phase = PHASE_OF_STEP[current] === undefined ? 0 : PHASE_OF_STEP[current];
+    let out = '';
+
+    if(INSP_VIEW === 'all'){
+      out += '<div class="insp-log">' + transcript(LOG.filter(e => e.shown)) + '</div>';
+      out += keysSheet() + issuanceSheet() + presentationSheet() + verificationSheet();
+    } else {
+      out += '<div class="insp-log">' + transcript(entriesFor(phase).filter(e => e.shown)) + '</div>';
+      out += keysSheet();
+      if(phase === 1) out += issuanceSheet();
+      if(phase === 5) out += presentationSheet();
+      if(phase === 6) out += verificationSheet();
+    }
+    body.innerHTML = out;
+
+    // follow the stream while it runs; hold the reader's place otherwise
+    const nowLog = body.querySelector('.insp-log');
+    if(nowLog){
+      const live = document.getElementById('inspLive').classList.contains('on');
+      if(live && INSP_VIEW === 'current') nowLog.scrollTop = nowLog.scrollHeight;
+      else if(prevTop != null) nowLog.scrollTop = prevTop;
+    }
+  }
+
+  let nfcTimers = [];
+  function resetNfc(){
+    nfcTimers.forEach(t => clearTimeout(t));
+    nfcTimers = [];
+    const zone = document.getElementById('nfcZone');
+    zone.classList.remove('scanning','done');
+    document.getElementById('nfcStatus').textContent = 'Ready to scan';
+    document.getElementById('nfcBtn').disabled = false;
+    document.getElementById('nfcBtn').textContent = 'Tap ID to phone';
+    document.getElementById('proofOverlay').textContent = 'Waiting for scan…';
+    document.getElementById('proofOverlay').style.display = 'flex';
+    document.getElementById('nfcWire').classList.remove('live');
+  }
+
+  function startNfcScan(){
+    const zone = document.getElementById('nfcZone');
+    const status = document.getElementById('nfcStatus');
+    const btn = document.getElementById('nfcBtn');
+    if(zone.classList.contains('scanning') || zone.classList.contains('done')) return;
+
+    zone.classList.add('scanning');
+    btn.disabled = true;
+    btn.textContent = 'Scanning…';
+    status.textContent = 'Reading chip…';
+    document.getElementById('nfcWire').classList.add('live');
+    document.getElementById('proofOverlay').textContent = 'Generating proof on-device…';
+
+    nfcTimers.push(setTimeout(() => { status.textContent = 'Verifying certificate chain…'; }, 900));
+    nfcTimers.push(setTimeout(() => { status.textContent = 'Computing zk-SNARK…'; }, 1800));
+    nfcTimers.push(setTimeout(() => {
+      zone.classList.remove('scanning');
+      zone.classList.add('done');
+      status.textContent = 'Scan complete';
+      btn.textContent = 'Scanned';
+      document.getElementById('proofOverlay').style.display = 'none';
+    }, 2700));
+  }
+
+  buildLedger();
+  go(0);
+  syncFieldUI();
+  setInspector(true);                           // open from the start
+
+  // One scroll, on load, to land on the demo and the inspector. Nothing after that
+  // moves the page — and it is skipped entirely if the reader already scrolled.
+  let didInitialScroll = false;
+  function initialScroll(){
+    if(didInitialScroll || window.scrollY > 4) return;
+    didInitialScroll = true;
+    // as far down as the page goes, but never past the walkthrough itself —
+    // the demo and the inspector both need to be on screen
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    const stageTop = document.querySelector('.ledger').offsetTop - 16;
+    window.scrollTo({top: Math.max(0, Math.min(stageTop, maxScroll)), behavior:'smooth'});
+  }
+
+  // Keys are generated once, on load, and awaited before step 01 can be reached.
+  // The credential itself is signed when the counsellor signs it, at step 01.
+  (async function boot(){
+    await initCrypto();
+    renderStep1(0);
+    renderRevocationControl();
+    revealPhase(0, 220);
+    document.getElementById('startBtn').disabled = false;
+    setTimeout(initialScroll, 640);             // after the keypair lines land
+  })();
+</script>
+</body>
+</html>
